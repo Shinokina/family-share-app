@@ -40,16 +40,16 @@ import {
 // ※firebase-messaging-sw.js の firebaseConfig も同じ値に書き換えてください
 // ==========================================================================
 const firebaseConfig = {
-    apiKey: "AIzaSyDSfPkD4MpEaPpIHtvF1olDRtZWMjxEh5U",
-    authDomain: "family-share-app-4e2ab.firebaseapp.com",
-    projectId: "family-share-app-4e2ab",
-    storageBucket: "family-share-app-4e2ab.firebasestorage.app",
-    messagingSenderId: "655040380567",
-    appId: "1:655040380567:web:ad310e57654426eb1cb3d2"
-  };
+  apiKey: "AIzaSyDSfPkD4MpEaPpIHtvF1olDRtZWMjxEh5U",
+  authDomain: "family-share-app-4e2ab.firebaseapp.com",
+  projectId: "family-share-app-4e2ab",
+  storageBucket: "family-share-app-4e2ab.firebasestorage.app",
+  messagingSenderId: "655040380567",
+  appId: "1:655040380567:web:ad310e57654426eb1cb3d2"
+};
 
 // ウェブプッシュ証明書の鍵ペア（VAPIDキー）
-const VAPID_KEY = 'YOUR_VAPID_KEY';
+const VAPID_KEY = "BHlOpjgTmQJeWCzUyEq08L2ty56MjsDzzx5k2vLJYag3qvBFe5heoce7ByntJOpF9NqaVUuWHwPmM_aVyzNI4xU";
 
 // ==========================================================================
 // 定数・マスターデータ
@@ -374,9 +374,9 @@ function isStandaloneMode() {
 function isFirebaseConfigured() {
   return Boolean(
     firebaseConfig.apiKey &&
-      !firebaseConfig.apiKey.startsWith('YOUR_') &&
-      firebaseConfig.projectId &&
-      !firebaseConfig.projectId.startsWith('YOUR_')
+    !firebaseConfig.apiKey.startsWith('YOUR_') &&
+    firebaseConfig.projectId &&
+    !firebaseConfig.projectId.startsWith('YOUR_')
   );
 }
 
@@ -1230,9 +1230,8 @@ function renderSupplies() {
     if (overdueCount > 0) parts.push(`期限切れ ${overdueCount}件`);
     if (soonCount > 0) parts.push(`3日以内に交換 ${soonCount}件`);
     dom.suppliesSummary.textContent = `⚠ ${parts.join(' ／ ')}`;
-    dom.suppliesSummary.className = `supplies-summary ${
-      overdueCount > 0 ? 'is-danger' : 'is-warn'
-    }`;
+    dom.suppliesSummary.className = `supplies-summary ${overdueCount > 0 ? 'is-danger' : 'is-warn'
+      }`;
     dom.suppliesSummary.hidden = false;
   } else {
     dom.suppliesSummary.hidden = true;
