@@ -34,19 +34,19 @@ import {
   isSupported as isMessagingSupported
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js';
 
-// ==========================================================================
+
 // 【Firebase接続情報】
 // ※以下の値をご自身のFirebaseプロジェクトの値に書き換えて使用してください
 // ※firebase-messaging-sw.js の firebaseConfig も同じ値に書き換えてください
 // ==========================================================================
 const firebaseConfig = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_AUTH_DOMAIN',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_STORAGE_BUCKET',
-  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-  appId: 'YOUR_APP_ID'
-};
+    apiKey: "AIzaSyDSfPkD4MpEaPpIHtvF1olDRtZWMjxEh5U",
+    authDomain: "family-share-app-4e2ab.firebaseapp.com",
+    projectId: "family-share-app-4e2ab",
+    storageBucket: "family-share-app-4e2ab.firebasestorage.app",
+    messagingSenderId: "655040380567",
+    appId: "1:655040380567:web:ad310e57654426eb1cb3d2"
+  };
 
 // ウェブプッシュ証明書の鍵ペア（VAPIDキー）
 const VAPID_KEY = 'YOUR_VAPID_KEY';

@@ -19,13 +19,14 @@ const STATIC_ASSETS = [
 // app.js と同じ firebaseConfig の中身に書き換えて使用してください
 // ==========================================================================
 const firebaseConfig = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_AUTH_DOMAIN',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_STORAGE_BUCKET',
-  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-  appId: 'YOUR_APP_ID'
-};
+    apiKey: "AIzaSyDSfPkD4MpEaPpIHtvF1olDRtZWMjxEh5U",
+    authDomain: "family-share-app-4e2ab.firebaseapp.com",
+    projectId: "family-share-app-4e2ab",
+    storageBucket: "family-share-app-4e2ab.firebasestorage.app",
+    messagingSenderId: "655040380567",
+    appId: "1:655040380567:web:ad310e57654426eb1cb3d2"
+  };
+
 
 // Firebase Compat SDK（Service Worker 用）
 try {
