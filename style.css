@@ -936,33 +936,15 @@ button {
   flex-shrink: 0;
 }
 
-.category-picker {
-  display: flex;
-  gap: 8px;
-}
-
-.cat-pill {
-  flex: 1;
-  min-height: 38px;
-  border-radius: 10px;
-  background: var(--surface-subtle);
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 700;
-  transition: all 0.15s ease;
-}
-
-.cat-pill.active {
-  background: var(--accent-soft);
-  color: var(--accent-dark);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-
 .quick-buy-card {
   padding: 12px 14px;
 }
 
 .quick-buy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 9px;
 }
 
@@ -970,6 +952,12 @@ button {
   font-size: 12px;
   font-weight: 700;
   color: var(--text-muted);
+}
+
+.btn-edit-frequent {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 12px;
 }
 
 .quick-buy-chips {
@@ -1003,62 +991,6 @@ button {
 .quick-chip-plus {
   color: var(--accent);
   font-weight: 800;
-}
-
-.filter-bar {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 2px 0 10px;
-  scrollbar-width: none;
-}
-
-.filter-bar::-webkit-scrollbar {
-  display: none;
-}
-
-.filter-pill {
-  flex-shrink: 0;
-  min-height: 38px;
-  padding: 0 13px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.filter-pill.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
-}
-
-.count-badge {
-  font-size: 11px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.08);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.filter-pill.active .count-badge {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.shopping-group-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-muted);
-  margin: 6px 4px 2px;
 }
 
 .shopping-item {
@@ -1107,13 +1039,6 @@ button {
   color: #ffffff;
 }
 
-.shopping-item-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 .shopping-item-name {
   font-size: 16px;
   font-weight: 600;
@@ -1123,32 +1048,6 @@ button {
 .shopping-item.is-checked .shopping-item-name {
   text-decoration: line-through;
   color: var(--text-muted);
-}
-
-.cat-tag {
-  display: inline-block;
-  width: fit-content;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 1px 7px;
-  border-radius: 6px;
-  background: var(--surface-subtle);
-  color: var(--text-muted);
-}
-
-.cat-tag-食材 {
-  background: #e6f6ee;
-  color: #216e4e;
-}
-
-.cat-tag-日用品 {
-  background: #e8f1ff;
-  color: #255a9a;
-}
-
-.cat-tag-その他 {
-  background: #f5effb;
-  color: #6b4696;
 }
 
 .item-delete-btn {
@@ -1170,6 +1069,73 @@ button {
 
 .checked-section {
   margin-top: 18px;
+}
+
+/* よく買うもの編集モーダル */
+.frequent-add-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.frequent-seed-box {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.frequent-seed-text {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.btn-seed-frequent {
+  width: 100%;
+  min-height: 42px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.frequent-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.frequent-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.frequent-row-input {
+  min-height: 42px;
+  padding: 8px 11px;
+}
+
+.btn-frequent-save {
+  min-width: 58px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.btn-frequent-save:disabled {
+  background: var(--surface-subtle);
+  color: #a4b2af;
+  cursor: default;
 }
 
 /* ==========================================================================

@@ -62,26 +62,24 @@ const TAB_TITLES = {
 
 const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
 
-const SHOPPING_CATEGORIES = ['食材', '日用品', 'その他'];
-
-const QUICK_BUY_ITEMS = [
-  { name: '牛乳', category: '食材' },
-  { name: '卵', category: '食材' },
-  { name: '食パン', category: '食材' },
-  { name: '納豆', category: '食材' },
-  { name: '豆腐', category: '食材' },
-  { name: '鶏肉', category: '食材' },
-  { name: '豚肉', category: '食材' },
-  { name: '玉ねぎ', category: '食材' },
-  { name: 'もやし', category: '食材' },
-  { name: 'バナナ', category: '食材' },
-  { name: 'お米', category: '食材' },
-  { name: 'トイレットペーパー', category: '日用品' },
-  { name: 'ティッシュ', category: '日用品' },
-  { name: '食器用洗剤', category: '日用品' },
-  { name: '洗濯洗剤', category: '日用品' },
-  { name: 'ゴミ袋', category: '日用品' },
-  { name: '歯磨き粉', category: '日用品' }
+const DEFAULT_FREQUENT_ITEMS = [
+  '牛乳',
+  '卵',
+  '食パン',
+  '納豆',
+  '豆腐',
+  '鶏肉',
+  '豚肉',
+  '玉ねぎ',
+  'もやし',
+  'バナナ',
+  'お米',
+  'トイレットペーパー',
+  'ティッシュ',
+  '食器用洗剤',
+  '洗濯洗剤',
+  'ゴミ袋',
+  '歯磨き粉'
 ];
 
 const OWNER_CLASS_MAP = {
@@ -112,10 +110,9 @@ const state = {
   calMonth: now.getMonth(), // 0-11
   selectedDate: formatYMD(now),
   calView: 'month', // 'month' | 'list'
-  shoppingAddCat: '食材',
-  shoppingFilterCat: 'すべて',
   events: [],
   shopping: [],
+  frequentShopping: [],
   supplies: [],
   unsubscribers: [],
   swRegistration: null,
@@ -169,14 +166,21 @@ const dom = {
   // 買い物リスト
   shoppingAddForm: document.getElementById('shopping-add-form'),
   shoppingInput: document.getElementById('shopping-input'),
-  addCatButtons: document.querySelectorAll('[data-add-cat]'),
+  btnEditFrequent: document.getElementById('btn-edit-frequent'),
   quickBuyChips: document.getElementById('quick-buy-chips'),
-  filterCatButtons: document.querySelectorAll('[data-filter-cat]'),
   shoppingActiveList: document.getElementById('shopping-active-list'),
   shoppingCheckedSection: document.getElementById('shopping-checked-section'),
   shoppingCheckedTitle: document.getElementById('shopping-checked-title'),
   btnClearChecked: document.getElementById('btn-clear-checked'),
   shoppingCheckedList: document.getElementById('shopping-checked-list'),
+
+  // モーダル：よく買うもの編集
+  modalFrequent: document.getElementById('modal-frequent'),
+  frequentAddForm: document.getElementById('frequent-add-form'),
+  frequentAddInput: document.getElementById('frequent-add-input'),
+  frequentSeedBox: document.getElementById('frequent-seed-box'),
+  btnSeedFrequent: document.getElementById('btn-seed-frequent'),
+  frequentEditList: document.getElementById('frequent-edit-list'),
 
   // 備品交換
   suppliesSummary: document.getElementById('supplies-summary'),
@@ -338,9 +342,12 @@ function openModal(modalEl) {
 
 function closeModal(modalEl) {
   modalEl.hidden = true;
-  const anyOpen = [dom.modalEvent, dom.modalSupply, dom.modalSettings].some(
-    (m) => !m.hidden
-  );
+  const anyOpen = [
+    dom.modalEvent,
+    dom.modalFrequent,
+    dom.modalSupply,
+    dom.modalSettings
+  ].some((m) => !m.hidden);
   if (!anyOpen) {
     document.body.style.overflow = '';
   }
@@ -530,9 +537,11 @@ function onUserSignedOut() {
   state.user = null;
   state.events = [];
   state.shopping = [];
+  state.frequentShopping = [];
   state.supplies = [];
 
   closeModal(dom.modalEvent);
+  closeModal(dom.modalFrequent);
   closeModal(dom.modalSupply);
   closeModal(dom.modalSettings);
 
@@ -603,6 +612,22 @@ function subscribeFirestore() {
     (err) => handleSnapshotError('shopping', err)
   );
 
+  // 2b. frequentShopping コレクション（よく買うもの）
+  const unsubFrequent = onSnapshot(
+    collection(db, 'frequentShopping'),
+    (snapshot) => {
+      state.frequentShopping = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...d.data()
+      }));
+      renderQuickBuyChips();
+      if (!dom.modalFrequent.hidden) {
+        renderFrequentEditList();
+      }
+    },
+    (err) => handleSnapshotError('frequentShopping', err)
+  );
+
   // 3. supplies コレクション
   const unsubSupplies = onSnapshot(
     collection(db, 'supplies'),
@@ -616,7 +641,7 @@ function subscribeFirestore() {
     (err) => handleSnapshotError('supplies', err)
   );
 
-  state.unsubscribers = [unsubEvents, unsubShopping, unsubSupplies];
+  state.unsubscribers = [unsubEvents, unsubShopping, unsubFrequent, unsubSupplies];
 }
 
 // ==========================================================================
@@ -649,6 +674,7 @@ function switchTab(tabName) {
 
 function renderAll() {
   renderCalendar();
+  renderQuickBuyChips();
   renderShopping();
   renderSupplies();
 }
@@ -955,9 +981,20 @@ async function handleDeleteEvent() {
 // ==========================================================================
 // 2. 買い物リスト機能
 // ==========================================================================
+function getSortedFrequentItems() {
+  return [...state.frequentShopping].sort((a, b) =>
+    (a.name || '').localeCompare(b.name || '', 'ja')
+  );
+}
+
 function renderQuickBuyChips() {
+  const items =
+    state.frequentShopping.length > 0
+      ? getSortedFrequentItems().map((item) => item.name).filter(Boolean)
+      : DEFAULT_FREQUENT_ITEMS;
+
   const frag = document.createDocumentFragment();
-  QUICK_BUY_ITEMS.forEach((item) => {
+  items.forEach((name) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'quick-chip';
@@ -967,16 +1004,157 @@ function renderQuickBuyChips() {
     plus.textContent = '＋';
 
     const label = document.createElement('span');
-    label.textContent = item.name;
+    label.textContent = name;
 
     btn.append(plus, label);
-    btn.addEventListener('click', () => addShoppingItem(item.name, item.category, true));
+    btn.addEventListener('click', () => addShoppingItem(name, true));
     frag.appendChild(btn);
   });
   dom.quickBuyChips.replaceChildren(frag);
 }
 
-async function addShoppingItem(rawName, category, warnDuplicate = false) {
+function openFrequentModal() {
+  dom.frequentAddInput.value = '';
+  renderFrequentEditList();
+  openModal(dom.modalFrequent);
+}
+
+function renderFrequentEditList() {
+  const items = getSortedFrequentItems();
+  dom.frequentSeedBox.hidden = items.length > 0;
+
+  if (items.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = '登録された定番アイテムはまだありません';
+    dom.frequentEditList.replaceChildren(empty);
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  items.forEach((item) => {
+    const form = document.createElement('form');
+    form.className = 'frequent-edit-row';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'text-input frequent-row-input';
+    input.value = item.name || '';
+    input.maxLength = 60;
+    input.required = true;
+    input.setAttribute('aria-label', `${item.name || '定番アイテム'}の名前`);
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'submit';
+    saveBtn.className = 'btn-frequent-save';
+    saveBtn.textContent = '保存';
+    saveBtn.disabled = true;
+
+    input.addEventListener('input', () => {
+      const trimmed = input.value.trim();
+      saveBtn.disabled = !trimmed || trimmed === (item.name || '');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const newName = input.value.trim();
+      if (!newName || newName === item.name) return;
+      await handleRenameFrequentItem(item, newName);
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'item-delete-btn';
+    delBtn.setAttribute('aria-label', `${item.name}を削除`);
+    delBtn.textContent = '✕';
+    delBtn.addEventListener('click', () => handleDeleteFrequentItem(item));
+
+    form.append(input, saveBtn, delBtn);
+    frag.appendChild(form);
+  });
+
+  dom.frequentEditList.replaceChildren(frag);
+}
+
+async function handleAddFrequentItem(e) {
+  e.preventDefault();
+  if (!db) return;
+  const name = dom.frequentAddInput.value.trim();
+  if (!name) return;
+
+  const exists = state.frequentShopping.some((i) => i.name === name);
+  if (exists) {
+    showToast(`「${name}」はすでに登録されています`);
+    return;
+  }
+
+  dom.frequentAddInput.value = '';
+  try {
+    await addDoc(collection(db, 'frequentShopping'), {
+      name,
+      updatedAt: serverTimestamp()
+    });
+    showToast(`「${name}」を定番に追加しました`);
+  } catch (err) {
+    console.error('定番アイテム追加エラー:', err);
+    showToast('追加に失敗しました');
+  }
+}
+
+async function handleSeedFrequentItems() {
+  if (!db || state.frequentShopping.length > 0) return;
+
+  try {
+    const batch = writeBatch(db);
+    DEFAULT_FREQUENT_ITEMS.forEach((name) => {
+      const ref = doc(collection(db, 'frequentShopping'));
+      batch.set(ref, {
+        name,
+        updatedAt: serverTimestamp()
+      });
+    });
+    await batch.commit();
+    showToast('初期の定番候補を保存しました');
+  } catch (err) {
+    console.error('定番候補の初期登録エラー:', err);
+    showToast('保存に失敗しました');
+  }
+}
+
+async function handleRenameFrequentItem(item, newName) {
+  if (!db) return;
+  const duplicate = state.frequentShopping.some(
+    (i) => i.id !== item.id && i.name === newName
+  );
+  if (duplicate) {
+    showToast(`「${newName}」はすでに登録されています`);
+    return;
+  }
+
+  try {
+    await updateDoc(doc(db, 'frequentShopping', item.id), {
+      name: newName,
+      updatedAt: serverTimestamp()
+    });
+    showToast(`「${newName}」に変更しました`);
+  } catch (err) {
+    console.error('定番アイテム変更エラー:', err);
+    showToast('変更に失敗しました');
+  }
+}
+
+async function handleDeleteFrequentItem(item) {
+  if (!db) return;
+  try {
+    await deleteDoc(doc(db, 'frequentShopping', item.id));
+    showToast(`「${item.name}」を削除しました`);
+  } catch (err) {
+    console.error('定番アイテム削除エラー:', err);
+    showToast('削除に失敗しました');
+  }
+}
+
+async function addShoppingItem(rawName, warnDuplicate = false) {
   if (!db) return;
   const name = rawName.trim();
   if (!name) return;
@@ -994,7 +1172,6 @@ async function addShoppingItem(rawName, category, warnDuplicate = false) {
   try {
     await addDoc(collection(db, 'shopping'), {
       name,
-      category: SHOPPING_CATEGORIES.includes(category) ? category : 'その他',
       checked: false,
       updatedAt: serverTimestamp()
     });
@@ -1013,64 +1190,29 @@ function getTimestampMillis(ts) {
 }
 
 function renderShopping() {
-  const uncheckedAll = state.shopping.filter((i) => !i.checked);
+  const activeItems = state.shopping
+    .filter((i) => !i.checked)
+    .sort((a, b) => getTimestampMillis(b.updatedAt) - getTimestampMillis(a.updatedAt));
 
-  // カテゴリ別の未購入カウント更新
-  const counts = { 'すべて': uncheckedAll.length };
-  SHOPPING_CATEGORIES.forEach((cat) => {
-    counts[cat] = uncheckedAll.filter((i) => (i.category || 'その他') === cat).length;
-  });
-
-  document.querySelectorAll('[data-count-cat]').forEach((badge) => {
-    const cat = badge.dataset.countCat;
-    badge.textContent = String(counts[cat] || 0);
-  });
+  const checkedItems = state.shopping
+    .filter((i) => i.checked)
+    .sort((a, b) => getTimestampMillis(b.updatedAt) - getTimestampMillis(a.updatedAt));
 
   // 下部ナビのバッジ更新
-  if (uncheckedAll.length > 0) {
+  if (activeItems.length > 0) {
     dom.navBadgeShopping.textContent =
-      uncheckedAll.length > 99 ? '99+' : String(uncheckedAll.length);
+      activeItems.length > 99 ? '99+' : String(activeItems.length);
     dom.navBadgeShopping.hidden = false;
   } else {
     dom.navBadgeShopping.hidden = true;
   }
 
-  // フィルター適用
-  const matchesFilter = (item) =>
-    state.shoppingFilterCat === 'すべて' ||
-    (item.category || 'その他') === state.shoppingFilterCat;
-
-  const activeItems = state.shopping
-    .filter((i) => !i.checked && matchesFilter(i))
-    .sort((a, b) => getTimestampMillis(b.updatedAt) - getTimestampMillis(a.updatedAt));
-
-  const checkedItems = state.shopping
-    .filter((i) => i.checked && matchesFilter(i))
-    .sort((a, b) => getTimestampMillis(b.updatedAt) - getTimestampMillis(a.updatedAt));
-
-  // 未購入アイテム描画
+  // 未購入アイテム描画（シンプルな1リスト）
   if (activeItems.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent =
-      state.shoppingFilterCat === 'すべて'
-        ? '買うものはありません'
-        : `「${state.shoppingFilterCat}」の買うものはありません`;
+    empty.textContent = '買うものはありません';
     dom.shoppingActiveList.replaceChildren(empty);
-  } else if (state.shoppingFilterCat === 'すべて') {
-    const frag = document.createDocumentFragment();
-    SHOPPING_CATEGORIES.forEach((cat) => {
-      const groupItems = activeItems.filter((i) => (i.category || 'その他') === cat);
-      if (groupItems.length === 0) return;
-
-      const heading = document.createElement('div');
-      heading.className = 'shopping-group-title';
-      heading.textContent = `${cat}（${groupItems.length}）`;
-      frag.appendChild(heading);
-
-      groupItems.forEach((item) => frag.appendChild(createShoppingRow(item)));
-    });
-    dom.shoppingActiveList.replaceChildren(frag);
   } else {
     const frag = document.createDocumentFragment();
     activeItems.forEach((item) => frag.appendChild(createShoppingRow(item)));
@@ -1104,20 +1246,11 @@ function createShoppingRow(item) {
   box.className = 'checkbox-visual';
   box.textContent = item.checked ? '✓' : '';
 
-  const body = document.createElement('span');
-  body.className = 'shopping-item-body';
-
   const nameEl = document.createElement('span');
   nameEl.className = 'shopping-item-name';
   nameEl.textContent = item.name || '';
 
-  const cat = SHOPPING_CATEGORIES.includes(item.category) ? item.category : 'その他';
-  const catTag = document.createElement('span');
-  catTag.className = `cat-tag cat-tag-${cat}`;
-  catTag.textContent = cat;
-
-  body.append(nameEl, catTag);
-  checkBtn.append(box, body);
+  checkBtn.append(box, nameEl);
 
   const delBtn = document.createElement('button');
   delBtn.type = 'button';
@@ -1155,12 +1288,7 @@ async function deleteShoppingItem(item) {
 
 async function handleClearCheckedShopping() {
   if (!db) return;
-  const targets = state.shopping.filter(
-    (i) =>
-      i.checked &&
-      (state.shoppingFilterCat === 'すべて' ||
-        (i.category || 'その他') === state.shoppingFilterCat)
-  );
+  const targets = state.shopping.filter((i) => i.checked);
   if (targets.length === 0) return;
 
   if (!window.confirm(`購入済みの ${targets.length} 件をまとめて削除しますか？`)) {
@@ -1689,7 +1817,7 @@ function bindEvents() {
     });
   });
 
-  [dom.modalEvent, dom.modalSupply, dom.modalSettings].forEach((backdrop) => {
+  [dom.modalEvent, dom.modalFrequent, dom.modalSupply, dom.modalSettings].forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) closeModal(backdrop);
     });
@@ -1698,6 +1826,7 @@ function bindEvents() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeModal(dom.modalEvent);
+      closeModal(dom.modalFrequent);
       closeModal(dom.modalSupply);
       closeModal(dom.modalSettings);
     }
@@ -1772,33 +1901,17 @@ function bindEvents() {
   dom.btnDeleteEvent.addEventListener('click', handleDeleteEvent);
 
   // --- 買い物リスト ---
-  dom.addCatButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.shoppingAddCat = btn.dataset.addCat;
-      dom.addCatButtons.forEach((b) =>
-        b.classList.toggle('active', b.dataset.addCat === state.shoppingAddCat)
-      );
-    });
-  });
-
   dom.shoppingAddForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const text = dom.shoppingInput.value.trim();
     if (!text) return;
     dom.shoppingInput.value = '';
-    await addShoppingItem(text, state.shoppingAddCat, false);
+    await addShoppingItem(text, false);
   });
 
-  dom.filterCatButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.shoppingFilterCat = btn.dataset.filterCat;
-      dom.filterCatButtons.forEach((b) =>
-        b.classList.toggle('active', b.dataset.filterCat === state.shoppingFilterCat)
-      );
-      renderShopping();
-    });
-  });
-
+  dom.btnEditFrequent.addEventListener('click', openFrequentModal);
+  dom.frequentAddForm.addEventListener('submit', handleAddFrequentItem);
+  dom.btnSeedFrequent.addEventListener('click', handleSeedFrequentItems);
   dom.btnClearChecked.addEventListener('click', handleClearCheckedShopping);
 
   // --- 備品交換 ---

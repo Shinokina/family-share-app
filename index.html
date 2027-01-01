@@ -150,27 +150,15 @@
             >
             <button type="submit" class="btn-primary btn-add-inline">追加</button>
           </div>
-          <div class="category-picker" role="radiogroup" aria-label="追加するカテゴリ">
-            <button type="button" class="cat-pill active" data-add-cat="食材">食材</button>
-            <button type="button" class="cat-pill" data-add-cat="日用品">日用品</button>
-            <button type="button" class="cat-pill" data-add-cat="その他">その他</button>
-          </div>
         </form>
 
         <!-- よく買うもの（ワンタップ候補） -->
         <div class="card quick-buy-card">
           <div class="quick-buy-header">
             <span class="quick-buy-title">よく買うもの（タップで追加）</span>
+            <button id="btn-edit-frequent" type="button" class="btn-text-accent btn-edit-frequent">編集</button>
           </div>
           <div id="quick-buy-chips" class="quick-buy-chips"></div>
-        </div>
-
-        <!-- カテゴリフィルター -->
-        <div class="filter-bar" role="tablist" aria-label="カテゴリ絞り込み">
-          <button type="button" class="filter-pill active" data-filter-cat="すべて">すべて <span class="count-badge" data-count-cat="すべて">0</span></button>
-          <button type="button" class="filter-pill" data-filter-cat="食材">食材 <span class="count-badge" data-count-cat="食材">0</span></button>
-          <button type="button" class="filter-pill" data-filter-cat="日用品">日用品 <span class="count-badge" data-count-cat="日用品">0</span></button>
-          <button type="button" class="filter-pill" data-filter-cat="その他">その他 <span class="count-badge" data-count-cat="その他">0</span></button>
         </div>
 
         <!-- 未購入リスト -->
@@ -296,6 +284,41 @@
           <button type="submit" class="btn-primary btn-grow">保存する</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：よく買うものの編集 ==================== -->
+  <div id="modal-frequent" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-frequent-title" hidden>
+    <div class="modal-sheet">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="modal-frequent-title" class="modal-title">よく買うものを編集</h2>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-modal="modal-frequent" aria-label="閉じる">✕</button>
+      </div>
+
+      <form id="frequent-add-form" class="frequent-add-form">
+        <input
+          id="frequent-add-input"
+          type="text"
+          class="text-input"
+          placeholder="新しい定番アイテムを入力"
+          maxlength="60"
+          autocomplete="off"
+          required
+        >
+        <button type="submit" class="btn-primary btn-add-inline">追加</button>
+      </form>
+
+      <div id="frequent-seed-box" class="frequent-seed-box" hidden>
+        <p class="frequent-seed-text">
+          現在は初期の定番候補を表示しています。上から新しく追加するか、初期候補（17件）をまとめて保存して編集できます。
+        </p>
+        <button id="btn-seed-frequent" type="button" class="btn-chip btn-seed-frequent">
+          初期の定番候補（17件）を保存して編集する
+        </button>
+      </div>
+
+      <div id="frequent-edit-list" class="frequent-edit-list"></div>
     </div>
   </div>
 
