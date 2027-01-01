@@ -15,18 +15,18 @@
   --accent-dark: #248275;
   --accent-soft: #e6f5f2;
 
-  /* 担当ごとのパステルカラー */
-  --me-bg: #ffe8ee;
-  --me-border: #f07b95;
-  --me-text: #a53552;
+  /* 担当ごとのパステルカラー（忍：ピンク / 健祐：ブルー / 2人：イエロー） */
+  --me-bg: #ffe6ee;
+  --me-border: #ec6b92;
+  --me-text: #9e274d;
 
-  --husband-bg: #e6f2ff;
-  --husband-border: #5da4f5;
-  --husband-text: #225c9e;
+  --husband-bg: #e4f1ff;
+  --husband-border: #4e9af1;
+  --husband-text: #1c5394;
 
-  --both-bg: #e3f6ee;
-  --both-border: #44b98d;
-  --both-text: #1d6f50;
+  --both-bg: #fff4c7;
+  --both-border: #e5ae0b;
+  --both-text: #7c5200;
 
   /* ステータスカラー */
   --danger: #d94352;
@@ -663,12 +663,12 @@ button {
 }
 
 .calendar-card {
-  padding: 10px 8px 12px;
+  padding: 10px 6px 12px;
 }
 
 .weekdays-row {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   text-align: center;
   font-size: 12px;
   font-weight: 700;
@@ -686,20 +686,22 @@ button {
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 3px;
 }
 
 .cal-cell {
-  min-height: 50px;
-  border-radius: 12px;
+  min-width: 0;
+  min-height: 70px;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: flex-start;
-  padding: 5px 2px 4px;
-  gap: 4px;
+  padding: 4px 2px 4px;
+  gap: 3px;
   position: relative;
+  overflow: hidden;
   border: 1.5px solid transparent;
   transition: background-color 0.12s ease, border-color 0.12s ease;
 }
@@ -713,14 +715,16 @@ button {
 }
 
 .cal-day-num {
-  width: 28px;
-  height: 28px;
+  align-self: center;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
+  flex-shrink: 0;
 }
 
 .cal-cell.is-sun .cal-day-num {
@@ -748,18 +752,59 @@ button {
   background: var(--accent-soft);
 }
 
-.cal-dots {
+.cal-events {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 7px;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
 }
 
-.cal-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+.cal-event-label {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 1px 3px;
+  border-radius: 4px;
+  border-left: 2.5px solid transparent;
+  font-size: 10px;
+  line-height: 1.3;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-event-label.owner-me {
+  background: var(--me-bg);
+  border-left-color: var(--me-border);
+  color: var(--me-text);
+}
+
+.cal-event-label.owner-husband {
+  background: var(--husband-bg);
+  border-left-color: var(--husband-border);
+  color: var(--husband-text);
+}
+
+.cal-event-label.owner-both {
+  background: var(--both-bg);
+  border-left-color: var(--both-border);
+  color: var(--both-text);
+}
+
+.cal-event-more {
+  display: block;
+  width: 100%;
+  font-size: 9px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 予定カード */
@@ -1537,8 +1582,8 @@ button {
 }
 
 .status-ok {
-  background: var(--both-bg);
-  color: var(--both-text);
+  background: #e3f6ee;
+  color: #1d6f50;
 }
 
 .status-warn {

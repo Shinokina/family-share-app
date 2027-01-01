@@ -85,16 +85,18 @@ const QUICK_BUY_ITEMS = [
 ];
 
 const OWNER_CLASS_MAP = {
+  '忍': 'owner-me',
   '自分': 'owner-me',
+  '健祐': 'owner-husband',
   '夫': 'owner-husband',
   '2人': 'owner-both'
 };
 
-const OWNER_DOT_MAP = {
-  '自分': 'dot-me',
-  '夫': 'dot-husband',
-  '2人': 'dot-both'
-};
+function normalizeOwner(owner) {
+  if (owner === '自分' || owner === '忍') return '忍';
+  if (owner === '夫' || owner === '健祐') return '健祐';
+  return '2人';
+}
 
 const LS_DEVICE_ID = 'familyApp_deviceId';
 const LS_FCM_TOKEN = 'familyApp_fcmToken';
@@ -724,30 +726,32 @@ function renderCalendarGrid(eventsMap) {
     numSpan.textContent = String(cellDate.getDate());
     btn.appendChild(numSpan);
 
-    const dotsWrap = document.createElement('span');
-    dotsWrap.className = 'cal-dots';
+    const eventsWrap = document.createElement('span');
+    eventsWrap.className = 'cal-events';
 
     const dayEvents = eventsMap.get(ymd) || [];
     if (dayEvents.length > 0) {
-      // 最大3つまで担当カラーのドットを表示（異なる担当を優先表示）
-      const uniqueOwners = [];
-      for (const ev of dayEvents) {
-        const owner = ev.owner || '2人';
-        if (!uniqueOwners.includes(owner)) uniqueOwners.push(owner);
-      }
-      const dotsToRender =
-        uniqueOwners.length >= 2
-          ? uniqueOwners.slice(0, 3)
-          : dayEvents.slice(0, 3).map((ev) => ev.owner || '2人');
+      const MAX_VISIBLE = 2;
+      const visibleEvents = dayEvents.slice(0, MAX_VISIBLE);
 
-      dotsToRender.forEach((owner) => {
-        const dot = document.createElement('span');
-        dot.className = `cal-dot ${OWNER_DOT_MAP[owner] || 'dot-both'}`;
-        dotsWrap.appendChild(dot);
+      visibleEvents.forEach((ev) => {
+        const owner = normalizeOwner(ev.owner);
+        const ownerClass = OWNER_CLASS_MAP[owner] || 'owner-both';
+        const pill = document.createElement('span');
+        pill.className = `cal-event-label ${ownerClass}`;
+        pill.textContent = ev.title || '(無題)';
+        eventsWrap.appendChild(pill);
       });
+
+      if (dayEvents.length > MAX_VISIBLE) {
+        const more = document.createElement('span');
+        more.className = 'cal-event-more';
+        more.textContent = `+他${dayEvents.length - MAX_VISIBLE}件`;
+        eventsWrap.appendChild(more);
+      }
     }
 
-    btn.appendChild(dotsWrap);
+    btn.appendChild(eventsWrap);
     frag.appendChild(btn);
   }
 
@@ -755,7 +759,7 @@ function renderCalendarGrid(eventsMap) {
 }
 
 function createEventCard(ev) {
-  const owner = ev.owner || '2人';
+  const owner = normalizeOwner(ev.owner);
   const ownerClass = OWNER_CLASS_MAP[owner] || 'owner-both';
 
   const card = document.createElement('button');
@@ -861,7 +865,7 @@ function openEventModal(ev = null) {
     dom.eventDate.value = ev.date || state.selectedDate;
     dom.eventTime.value = ev.time || '';
     dom.eventMemo.value = ev.memo || '';
-    const ownerVal = ev.owner || '2人';
+    const ownerVal = normalizeOwner(ev.owner);
     const radio = dom.eventForm.querySelector(
       `input[name="event-owner"][value="${ownerVal}"]`
     );
