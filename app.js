@@ -98,6 +98,9 @@ function normalizeOwner(owner) {
 
 const LS_DEVICE_ID = 'familyApp_deviceId';
 const LS_FCM_TOKEN = 'familyApp_fcmToken';
+const LS_HOLIDAYS_CACHE = 'familyApp_holidays_v1';
+const HOLIDAYS_API_URL = 'https://holidays-jp.github.io/api/v1/date.json';
+const HOLIDAYS_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7日間キャッシュ
 
 // ==========================================================================
 // アプリケーション状態
@@ -110,6 +113,7 @@ const state = {
   calMonth: now.getMonth(), // 0-11
   selectedDate: formatYMD(now),
   calView: 'month', // 'month' | 'list'
+  holidays: {}, // { 'YYYY-MM-DD': '祝日名' }
   events: [],
   shopping: [],
   frequentShopping: [],
@@ -419,6 +423,7 @@ async function initApp() {
   bindEvents();
   renderQuickBuyChips();
   registerServiceWorker();
+  loadHolidays();
 
   if (!isFirebaseConfigured()) {
     dom.loadingScreen.hidden = true;
@@ -682,6 +687,55 @@ function renderAll() {
 // ==========================================================================
 // 1. カレンダー機能
 // ==========================================================================
+async function loadHolidays() {
+  let cached = null;
+  try {
+    const raw = localStorage.getItem(LS_HOLIDAYS_CACHE);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.data && typeof parsed.data === 'object') {
+        cached = parsed;
+        state.holidays = parsed.data;
+      }
+    }
+  } catch (err) {
+    console.warn('祝日キャッシュの読み込みをスキップ:', err);
+  }
+
+  const isFresh =
+    cached &&
+    typeof cached.fetchedAt === 'number' &&
+    Date.now() - cached.fetchedAt < HOLIDAYS_CACHE_TTL_MS;
+
+  if (isFresh) return;
+
+  try {
+    const res = await fetch(HOLIDAYS_API_URL, { cache: 'default' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      state.holidays = data;
+      try {
+        localStorage.setItem(
+          LS_HOLIDAYS_CACHE,
+          JSON.stringify({ fetchedAt: Date.now(), data })
+        );
+      } catch (_) {
+        // ストレージ容量制限などは無視
+      }
+      if (state.user) {
+        renderCalendar();
+      }
+    }
+  } catch (err) {
+    console.warn('祝日データの取得に失敗しました（通常表示を継続します）:', err);
+  }
+}
+
+function getHolidayName(ymd) {
+  return (state.holidays && state.holidays[ymd]) || '';
+}
+
 function getEventsByDateMap() {
   const map = new Map();
   for (const ev of state.events) {
@@ -739,11 +793,16 @@ function renderCalendarGrid(eventsMap) {
     btn.type = 'button';
     btn.className = 'cal-cell';
     btn.dataset.date = ymd;
-    btn.setAttribute('aria-label', formatJapaneseYMD(ymd));
+    const holidayName = getHolidayName(ymd);
+    btn.setAttribute(
+      'aria-label',
+      holidayName ? `${formatJapaneseYMD(ymd)} ${holidayName}` : formatJapaneseYMD(ymd)
+    );
 
     if (isOutside) btn.classList.add('is-outside');
     if (dow === 0) btn.classList.add('is-sun');
     if (dow === 6) btn.classList.add('is-sat');
+    if (holidayName) btn.classList.add('is-holiday');
     if (ymd === todayYMD) btn.classList.add('is-today');
     if (ymd === state.selectedDate) btn.classList.add('is-selected');
 
@@ -751,6 +810,13 @@ function renderCalendarGrid(eventsMap) {
     numSpan.className = 'cal-day-num';
     numSpan.textContent = String(cellDate.getDate());
     btn.appendChild(numSpan);
+
+    if (holidayName) {
+      const holidayEl = document.createElement('span');
+      holidayEl.className = 'cal-holiday-name';
+      holidayEl.textContent = holidayName;
+      btn.appendChild(holidayEl);
+    }
 
     const eventsWrap = document.createElement('span');
     eventsWrap.className = 'cal-events';
@@ -825,8 +891,17 @@ function createEventCard(ev) {
 function renderSelectedDayEvents(eventsMap) {
   const todayYMD = getTodayYMD();
   const label = formatJapaneseMD(state.selectedDate);
-  dom.selectedDateLabel.textContent =
+  const holidayName = getHolidayName(state.selectedDate);
+  const titleText =
     state.selectedDate === todayYMD ? `${label}（今日）の予定` : `${label}の予定`;
+
+  dom.selectedDateLabel.replaceChildren(document.createTextNode(titleText));
+  if (holidayName) {
+    const badge = document.createElement('span');
+    badge.className = 'holiday-badge';
+    badge.textContent = holidayName;
+    dom.selectedDateLabel.appendChild(badge);
+  }
 
   const dayEvents = eventsMap.get(state.selectedDate) || [];
   if (dayEvents.length === 0) {
@@ -871,6 +946,14 @@ function renderCalendarListView(eventsMap) {
       tag.className = 'today-tag';
       tag.textContent = '今日';
       heading.appendChild(tag);
+    }
+
+    const holidayName = getHolidayName(ymd);
+    if (holidayName) {
+      const badge = document.createElement('span');
+      badge.className = 'holiday-badge';
+      badge.textContent = holidayName;
+      heading.appendChild(badge);
     }
 
     group.appendChild(heading);

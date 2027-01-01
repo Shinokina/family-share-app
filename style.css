@@ -735,6 +735,24 @@ button {
   color: #4686d6;
 }
 
+.cal-cell.is-holiday .cal-day-num {
+  color: #dc5b6c;
+}
+
+.cal-holiday-name {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #dc5b6c;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* 今日の日付を分かりやすく強調 */
 .cal-cell.is-today {
   background: #edf9f6;
@@ -915,6 +933,18 @@ button {
   border-radius: 999px;
   background: var(--accent);
   color: #ffffff;
+}
+
+.holiday-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffeef0;
+  color: #c93b4f;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
 }
 
 /* ==========================================================================
